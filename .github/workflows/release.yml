@@ -1,0 +1,87 @@
+# SPDX-FileCopyrightText: 2026 Yottyan2008
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Builds the extension zip and publishes a GitHub release.
+#
+# Two ways to start it:
+#   * push a tag such as v1.2.3 (must match `version` in blender_manifest.toml), or
+#   * Actions > Release > Run workflow: the tag v<manifest version> is created on the
+#     selected commit.
+# Release notes are taken from .github/release-notes/v<version>.md when that file
+# exists, otherwise they are generated from the merged pull requests.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
+  release:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Determine version and tag
+        id: meta
+        run: |
+          version=$(python -c 'import tomllib; print(tomllib.load(open("repolygonmesh/blender_manifest.toml", "rb"))["version"])')
+          tag="v${version}"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "${tag}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match manifest version ${version} (expected ${tag})"
+            exit 1
+          fi
+          if gh release view "${tag}" >/dev/null 2>&1; then
+            echo "::error::Release ${tag} already exists. Bump version in blender_manifest.toml first."
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Build zip
+        id: build
+        run: |
+          zip=$(python tools/build_zip.py --output-dir dist)
+          sha=$(sha256sum "${zip}" | cut -d' ' -f1)
+          echo "zip=${zip}" >> "$GITHUB_OUTPUT"
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+          echo "Built ${zip} (SHA-256 ${sha})"
+
+      - name: Write release notes
+        run: |
+          notes=".github/release-notes/${{ steps.meta.outputs.tag }}.md"
+          if [ -f "${notes}" ]; then
+            cp "${notes}" notes.md
+          else
+            : > notes.md
+          fi
+          printf '\nSHA-256 (`%s`): `%s`\n' "$(basename "${{ steps.build.outputs.zip }}")" "${{ steps.build.outputs.sha }}" >> notes.md
+
+      - name: Create release
+        run: |
+          args=(--title "RePolygonMesh ${{ steps.meta.outputs.tag }}" --notes-file notes.md --target "${GITHUB_SHA}")
+          if [ ! -f ".github/release-notes/${{ steps.meta.outputs.tag }}.md" ]; then
+            args+=(--generate-notes)
+          fi
+          gh release create "${{ steps.meta.outputs.tag }}" "${{ steps.build.outputs.zip }}" "${args[@]}"
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -178,6 +178,16 @@ every mirror axis, in both directions and in Object Mode / Edit Mode. They check
 becomes an exact mirror image, that UVs, colors, materials, shape keys, custom normals etc. are
 preserved, and that the zip installs as a Blender extension.
 
+### Releasing
+
+Releases are built by GitHub Actions (`.github/workflows/release.yml`):
+
+1. Set the new `version` in `repolygonmesh/blender_manifest.toml` and, optionally, add release notes as
+   `.github/release-notes/v<version>.md` (otherwise notes are generated from the merged pull requests).
+2. Merge that into `main`, then either push the tag `v<version>` or run **Actions > Release > Run workflow**.
+3. The workflow runs the tests, builds `repolygonmesh-<version>.zip`, and publishes the release with the
+   zip attached and its SHA-256 in the notes.
+
 ## File layout
 
 ```
@@ -194,7 +204,8 @@ repolygonmesh/            The extension itself (its contents become the zip)
   translations.py         Japanese translations
 tools/build_zip.py        Builds the installable zip without Blender
 tests/                    pytest tests
-.github/workflows/        GitHub Actions (automatic test runs)
+.github/workflows/        GitHub Actions (tests, release build)
+.github/release-notes/    Release notes per version
 LICENSE                   Full GPL-3.0 text
 README.md / README_jp.md  English / Japanese README
 ```
