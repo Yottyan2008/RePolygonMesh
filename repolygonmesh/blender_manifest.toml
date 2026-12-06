@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 Yottyan2008
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+schema_version = "1.0.0"
+
+id = "repolygonmesh"
+version = "1.0.0"
+name = "RePolygonMesh"
+tagline = "Make the triangle split pattern of a symmetric mesh symmetric"
+maintainer = "Yottyan2008"
+type = "add-on"
+
+website = "https://github.com/Yottyan2008/RePolygonMesh"
+
+tags = ["Mesh", "Modeling"]
+
+blender_version_min = "5.2.0"
+
+license = [
+  "SPDX:GPL-3.0-or-later",
+]
+
+[build]
+paths_exclude_pattern = [
+  "__pycache__/",
+  "*.pyc",
+  "/.git/",
+  "*.zip",
+]
