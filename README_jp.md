@@ -158,6 +158,15 @@ uv pip install --python .venv/bin/python -r requirements-dev.txt
 マテリアル・シェイプキー・カスタム法線などが保持されること、zip が Blender の拡張機能として
 インストールできることなどを確認しています。
 
+### リリース
+
+リリースは GitHub Actions（`.github/workflows/release.yml`）で自動作成します。
+
+1. `repolygonmesh/blender_manifest.toml` の `version` を新しい版に変更し、必要なら
+   `.github/release-notes/v<version>.md` にリリースノートを書きます（ない場合はマージされたプルリクエストから自動生成）。
+2. それを `main` にマージしてから、タグ `v<version>` を push するか、**Actions > Release > Run workflow** を実行します。
+3. テストの実行、`repolygonmesh-<version>.zip` のビルド、zip と SHA-256 を添付したリリースの公開までが自動で行われます。
+
 ## ファイル構成
 
 ```
@@ -174,7 +183,8 @@ repolygonmesh/            エクステンション本体（この中身が zip �
   translations.py         日本語翻訳
 tools/build_zip.py        Blender なしでインストール用 zip を作成
 tests/                    pytest によるテスト
-.github/workflows/        GitHub Actions（テストの自動実行）
+.github/workflows/        GitHub Actions（テスト・リリースのビルド）
+.github/release-notes/    版ごとのリリースノート
 LICENSE                   GPL-3.0 全文
 README.md / README_jp.md  英語 / 日本語の README
 ```
